@@ -18,6 +18,8 @@ namespace StashDb
 
         static Plugin()
         {
+            DependencyLoader.Register();
+
             AppDomain.CurrentDomain.AssemblyResolve += (sender, args) =>
             {
                 try

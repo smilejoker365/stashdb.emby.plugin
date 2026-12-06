@@ -25,7 +25,10 @@
 4. 后台 → 插件 → StashDB → 设置，填入 API Key 并保存（改完即时生效，不用再重启）
 5. 在媒体库里把 StashDB 加进元数据下载器 / 图片下载器，或对单部影片点「识别」选 StashDB
 
-压缩包里除了 `StashDb.dll` 还带一个 `Newtonsoft.Json.dll`；插件目录里已经有这个文件的话，不覆盖也没问题。
+压缩包里**只有 `StashDb.dll` 一个文件**（从 1.0.2 起 Newtonsoft.Json 已内嵌进 DLL，不再需要单独放）。
+
+- 之前装过旧版的，插件目录里那个 `Newtonsoft.Json.dll` 可以留着也可以删掉，插件会优先用外面的、找不到就用内嵌的
+- 如果 Emby 报「找不到文件 Newtonsoft.Json」，说明装的是旧版 DLL，换成新版即可
 
 ## 配置项
 
