@@ -1,8 +1,10 @@
 using System;
+using System.IO;
 using MediaBrowser.Common;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Controller.Plugins;
+using MediaBrowser.Model.Drawing;
 using MediaBrowser.Model.Logging;
 
 namespace StashDb
@@ -10,7 +12,7 @@ namespace StashDb
     /// <summary>
     /// 插件入口：既保存实例、注入 HTTP 客户端和日志，也在 Emby 后台提供设置页。
     /// </summary>
-    public class Plugin : BasePluginSimpleUI<PluginOptions>
+    public class Plugin : BasePluginSimpleUI<PluginOptions>, IHasThumbImage
     {
         private static readonly Guid PluginId = Guid.Parse("8f3c2b1a-4d5e-4f60-9a7b-1c2d3e4f5a6b");
 
@@ -78,6 +80,10 @@ namespace StashDb
         public override Guid Id => PluginId;
 
         public override string Description => "StashDB (stashdb.org) 欧美场景元数据提供方";
+
+        public ImageFormat ThumbImageFormat => ImageFormat.Png;
+
+        public Stream GetThumbImage() => this.GetType().Assembly.GetManifestResourceStream($"{this.GetType().Namespace}.Resources.logo.png");
 
         /// <summary>插件所在目录（/var/lib/emby/plugins）。</summary>
         public static string PluginDir
