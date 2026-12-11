@@ -79,6 +79,12 @@ namespace StashDb
 
         public override string Name => "StashDB";
 
+        /// <summary>
+        /// BasePluginSimpleUI 靠这个属性把选项对象暴露给 Emby 的插件设置页；
+        /// 少了它，设置页取配置时会抛 NullReference，界面上就变成「没有设置页」。
+        /// </summary>
+        public PluginOptions Configuration => this.GetOptions();
+
         public override Guid Id => PluginId;
 
         public override string Description => "StashDB (stashdb.org) 欧美场景元数据提供方";
