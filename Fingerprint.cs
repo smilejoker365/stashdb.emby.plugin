@@ -155,7 +155,7 @@ namespace StashDb
         /// 再缩到 64x64 算 DCT、取低频 8x8 与中位数比较，得到 64 位。算法对齐 stash 的 videophash。
         /// 需要 ffmpeg；算不出来返回 null（调用方只用 oshash）。
         /// </summary>
-        public static string Phash(string path, string ffmpegSetting)
+        public static string Phash(string path, string ffmpegSetting, int timeoutSeconds)
         {
             try
             {
@@ -203,9 +203,10 @@ namespace StashDb
                     frames.Add(raw);
 
                     // 云盘挂载上 seek 很慢，整体超过 3 分钟就放弃，不能把刷新拖死
-                    if (sw0.Elapsed.TotalSeconds > 180)
+                    var limit = timeoutSeconds > 10 ? timeoutSeconds : 180;
+                    if (sw0.Elapsed.TotalSeconds > limit)
                     {
-                        Plugin.Info("phash: 抽帧超过 180 秒还没完，放弃 " + path);
+                        Plugin.Info("phash: 抽帧超过 " + limit + " 秒还没完，放弃 " + path);
                         return null;
                     }
                 }
@@ -268,7 +269,7 @@ namespace StashDb
         }
 
         /// <summary>带缓存的 phash：同一个文件不重复抽帧。</summary>
-        public static string PhashCached(string path, string ffmpegSetting)
+        public static string PhashCached(string path, string ffmpegSetting, int timeoutSeconds)
         {
             try
             {
@@ -289,7 +290,7 @@ namespace StashDb
                         return hit;
                     }
 
-                    var hash = Phash(path, ffmpegSetting);
+                    var hash = Phash(path, ffmpegSetting, timeoutSeconds);
                     if (!string.IsNullOrWhiteSpace(hash))
                     {
                         cache[key] = hash;
@@ -302,7 +303,7 @@ namespace StashDb
             }
             catch (Exception)
             {
-                return Phash(path, ffmpegSetting);
+                return Phash(path, ffmpegSetting, timeoutSeconds);
             }
         }
 

@@ -158,6 +158,7 @@ namespace StashDb
             o.UseFingerprint = c.UseFingerprint;
             o.PhashEnabled = c.PhashEnabled;
             o.FfmpegPath = c.FfmpegPath;
+            o.PhashTimeoutSeconds = c.PhashTimeoutSeconds;
             return o;
         }
 
@@ -194,6 +195,7 @@ namespace StashDb
                     UseFingerprint = options.UseFingerprint,
                     PhashEnabled = options.PhashEnabled,
                     FfmpegPath = options.FfmpegPath,
+                    PhashTimeoutSeconds = options.PhashTimeoutSeconds,
                     LibraryIds = old.LibraryIds ?? new string[0],
                 };
 

@@ -56,7 +56,7 @@ namespace StashDb
                     return null;
                 }
 
-                var phash = Fingerprint.PhashCached(mediaPath, this.config.FfmpegPath);
+                var phash = Fingerprint.PhashCached(mediaPath, this.config.FfmpegPath, this.config.PhashTimeoutSeconds);
                 if (string.IsNullOrWhiteSpace(phash))
                 {
                     Plugin.Info("指纹未命中: oshash=" + (oshash ?? "-") + "，phash 没算出来，回退文件名匹配");

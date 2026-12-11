@@ -76,6 +76,10 @@ namespace StashDb
         [Description("按视频画面算 phash 再查一次，能匹配到不同封装/转码的同一部片。要调 ffmpeg 抽 25 帧：本地盘几秒，云盘挂载上首刷约 40 秒，之后按文件缓存。")]
         public bool PhashEnabled { get; set; } = true;
 
+        [DisplayName("phash 超时（秒）")]
+        [Description("单部片算 phash 最多等多久，超时就跳过（不影响 oshash）。云盘挂载上抽 25 帧较慢，默认 180 秒。")]
+        public int PhashTimeoutSeconds { get; set; } = 180;
+
         [DisplayName("ffmpeg 路径")]
         [Description("算 phash 用。留空会自动在常见位置找；找不到时 phash 自动跳过，不影响 oshash。")]
         public string FfmpegPath { get; set; } = string.Empty;

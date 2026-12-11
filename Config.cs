@@ -62,6 +62,9 @@ namespace StashDb
         /// <summary>ffmpeg 可执行文件路径，留空自动找。</summary>
         public string FfmpegPath { get; set; } = string.Empty;
 
+        /// <summary>单部片算 phash 的超时（秒）。云盘挂载上 seek 慢，超过就放弃，不拖死刷新。</summary>
+        public int PhashTimeoutSeconds { get; set; } = 180;
+
         /// <summary>留空表示所有库都生效。</summary>
         public string[] LibraryIds { get; set; } = new string[0];
 
