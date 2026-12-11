@@ -68,12 +68,12 @@ namespace StashDb
         [DisplayName("最多类型数")]
         public int MaxGenres { get; set; } = 8;
 
-        [DisplayName("按文件指纹匹配")]
-        [Description("先用文件的 oshash 去 StashDB 找场景，命中就直接用，不再按文件名猜。文件与库里的不是同一份时不会命中，会自动回退。")]
+        [DisplayName("启用文件指纹")]
+        [Description("能读取原片时，先用 OSHash 查找同一文件。")]
         public bool UseFingerprint { get; set; } = true;
 
-        [DisplayName("oshash 不行时再试 phash")]
-        [Description("按视频画面算 phash 再查一次，能匹配到不同封装/转码的同一部片。要调 ffmpeg 抽 25 帧：本地盘几秒，云盘挂载上首刷约 40 秒，之后按文件缓存。")]
+        [DisplayName("启用 pHash 画面识别")]
+        [Description("文件指纹未命中时抽帧查找。pHash 完全一致才采用，未命中再按片名搜索。需要启用文件指纹。")]
         public bool PhashEnabled { get; set; } = true;
 
         [DisplayName("phash 超时（秒）")]

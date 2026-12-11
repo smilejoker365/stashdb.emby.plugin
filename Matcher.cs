@@ -63,7 +63,7 @@ namespace StashDb
                     return null;
                 }
 
-                var byPhash = await this.QueryAsync("PHASH", phash, ct).ConfigureAwait(false);
+                var byPhash = await this.QueryPhashExactAsync(phash, ct).ConfigureAwait(false);
                 if (byPhash != null)
                 {
                     return byPhash;
@@ -107,6 +107,94 @@ namespace StashDb
             Plugin.Info("指纹命中: " + Describe(fps) + " -> 场景 " + hit.Id + " " + hit.Title
                         + (scenes.Count > 1 ? "（另有 " + (scenes.Count - 1) + " 个候选）" : string.Empty));
             return hit;
+        }
+
+        /// <summary>
+        /// phash 只认完全一致：服务端是按汉明距离容差返回的，容差内的近似值有可能是别的片，
+        /// 所以要把候选场景的指纹取回来逐个比对，没有一模一样的就不采用、交给片名匹配。
+        /// </summary>
+        private async Task<Scene> QueryPhashExactAsync(string phash, CancellationToken ct)
+        {
+            var fps = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("PHASH", phash),
+            };
+
+            var scenes = await this.client.FindByFingerprintsAsync(fps, ct, true).ConfigureAwait(false);
+            if (scenes == null || scenes.Count == 0)
+            {
+                return null;
+            }
+
+            if (scenes.Count > 50)
+            {
+                Plugin.Info("phash 命中 " + scenes.Count + " 个场景，太模糊不作数: phash=" + phash);
+                return null;
+            }
+
+            var best = int.MaxValue;
+            foreach (var scene in scenes)
+            {
+                foreach (var stored in scene.Phashes)
+                {
+                    var distance = HammingDistance(phash, stored);
+                    if (distance == 0)
+                    {
+                        Plugin.Info("指纹命中: phash=" + phash + " -> 场景 " + scene.Id + " " + scene.Title
+                                    + (scenes.Count > 1 ? "（另有 " + (scenes.Count - 1) + " 个候选）" : string.Empty));
+                        return scene;
+                    }
+
+                    if (distance < best)
+                    {
+                        best = distance;
+                    }
+                }
+            }
+
+            Plugin.Info("phash 只找到接近的（最近差 " + best + " bit），不采用: phash=" + phash);
+            return null;
+        }
+
+        private static int HammingDistance(string a, string b)
+        {
+            if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b))
+            {
+                return int.MaxValue;
+            }
+
+            if (a.Length != b.Length)
+            {
+                return int.MaxValue;
+            }
+
+            var bits = 0;
+            for (var i = 0; i < a.Length; i++)
+            {
+                int va, vb;
+                if (!Uri.IsHexDigit(a[i]) || !Uri.IsHexDigit(b[i]))
+                {
+                    return int.MaxValue;
+                }
+
+                va = Convert.ToInt32(a[i].ToString(), 16);
+                vb = Convert.ToInt32(b[i].ToString(), 16);
+                bits += BitCount(va ^ vb);
+            }
+
+            return bits;
+        }
+
+        private static int BitCount(int v)
+        {
+            var n = 0;
+            while (v != 0)
+            {
+                n += v & 1;
+                v >>= 1;
+            }
+
+            return n;
         }
 
         private static string Describe(List<KeyValuePair<string, string>> fps)

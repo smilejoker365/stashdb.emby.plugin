@@ -28,6 +28,9 @@ namespace StashDb
 
         public List<string> Tags { get; set; } = new List<string>();
 
+        /// <summary>这个场景下所有 PHASH 指纹（只有按指纹查询并要求带指纹时才有值）。</summary>
+        public List<string> Phashes { get; set; } = new List<string>();
+
         public List<string> ImageUrls { get; set; } = new List<string>();
 
         /// <summary>带尺寸的图片，用来区分竖图（海报）和横图（背景）。</summary>
@@ -236,7 +239,7 @@ namespace StashDb
         /// 按指纹找场景。algorithm 只能是 OSHASH 或 PHASH（服务端直接丢掉 MD5）。
         /// 多个指纹一组传，服务端会把命中的场景都返回；这里按传参顺序整理成一组结果。
         /// </summary>
-        public async Task<List<Scene>> FindByFingerprintsAsync(IList<KeyValuePair<string, string>> fingerprints, CancellationToken ct)
+        public async Task<List<Scene>> FindByFingerprintsAsync(IList<KeyValuePair<string, string>> fingerprints, CancellationToken ct, bool withFingerprints = false)
         {
             var result = new List<Scene>();
             if (fingerprints == null || fingerprints.Count == 0)
@@ -267,6 +270,7 @@ namespace StashDb
             var query = @"query($f: [[FingerprintQueryInput!]!]!) {
                 findScenesBySceneFingerprints(fingerprints: $f) {
                     " + SceneFields + @"
+                    " + (withFingerprints ? "fingerprints { algorithm hash }" : string.Empty) + @"
                 }
             }";
 
@@ -391,6 +395,16 @@ namespace StashDb
                     if (!string.IsNullOrWhiteSpace(name))
                     {
                         scene.Performers.Add(name.Trim());
+                    }
+                }
+
+                foreach (var fp in node["fingerprints"] as JArray ?? new JArray())
+                {
+                    var algo = fp?["algorithm"]?.ToString();
+                    var hash = fp?["hash"]?.ToString();
+                    if (string.Equals(algo, "PHASH", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(hash))
+                    {
+                        scene.Phashes.Add(hash.Trim().ToLowerInvariant());
                     }
                 }
 
