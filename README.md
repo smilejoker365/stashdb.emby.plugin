@@ -51,14 +51,26 @@
 | `MaxGenres` | `8` | 最多写几个类型 |
 | `LibraryIds` | `[]` | 只对指定媒体库生效，留空表示全部生效 |
 | `RequestTimeoutSeconds` | `30` | StashDB 请求超时 |
+| `UseFingerprint` | `true` | 先按文件指纹去 StashDB 找场景，命中就不再猜文件名 |
+| `PhashEnabled` | `true` | oshash 没命中时再算视频 phash 查一次（要 ffmpeg；云盘挂载首刷一条约 40 秒，之后走缓存） |
+| `FfmpegPath` | 空 | phash 用的 ffmpeg 路径，留空自动找常见位置 |
 
 `LibraryIds` 只能手写 JSON 数组，元素是 Emby 的媒体库 Id。
 
 ## 匹配逻辑
 
 1. 影片已有 `StashDB` 提供方 id → 直接按 id 取场景
-2. 从文件名解析片商、日期、标题，先用「片商 + 日期」查一批，再用标题词打分
-3. 没有精确线索时退到关键词搜索，用更高的门槛过滤，宁可漏也不配错
+2. **按文件指纹匹配**：算本地文件的 oshash 去 `findScenesBySceneFingerprints` 查，命中就直接用那个场景，不再猜文件名；没命中且开了 `PhashEnabled` 时再算 phash 查一次
+3. 指纹都没命中，就从文件名解析片商、日期、标题，先用「片商 + 日期」查一批，再用标题词打分
+4. 还没有精确线索时退到关键词搜索，用更高的门槛过滤，宁可漏也不配错
+
+### 文件指纹
+
+- **oshash**：取文件首尾各 64 KiB，按小端 uint64 相加，再加文件大小，出 16 位十六进制；算法与 [stash 的实现](https://github.com/stashapp/stash/blob/develop/pkg/hash/oshash/oshash.go) 一致。只读首尾 128 KiB，几十 GB 的片子也是毫秒级。命中前提是本地文件和提交给 StashDB 的是同一份（重封装、转码过的对不上）。
+- **phash**：按 stash 的做法在片长 5%–95% 之间等距抽 25 帧（每帧宽 160）、拼成 5×5，再缩到 64×64 做 DCT、取低频 8×8 与中位数比较，得到 64 位哈希。能匹配到不同封装/转码的同一部片，但要调 ffmpeg 抽帧：本地盘几秒，云盘挂载上首刷约 40 秒，之后走缓存。实测与 stash 的输出逐位一致（对同一份文件算出的值与库里存的值汉明距离 0），所以默认打开。
+- 服务端会丢弃 MD5 指纹，所以插件只用 OSHASH 和 PHASH。
+- 算过的指纹按「路径 + 大小 + 修改时间」缓存在 `plugins/configurations/StashDB-fingerprints.json`，重复识别不再读盘/抽帧。
+- 全 0 的 oshash（零字节文件）和命中超过 50 个场景的指纹会直接丢掉，避免误配。
 
 ## 和 ThePornDB 插件一起用
 
@@ -76,6 +88,7 @@
 - 只处理 Emby 的 `Movie` 类型
 - StashDB 的文本搜索是 OR 型，标题特别短或太通用时可能搜不到；这时改用「识别」手动指定更稳
 - 图片故意不返回宽高：Emby 下载背景图前会用媒体库设置的「最小宽度」过滤，而 StashDB 相当一部分场景图只有 640×360，带上尺寸会被直接跳过
+- 这个插件在 Emby 4.10 上没有可用的设置页（`/Plugins/{id}/Configuration` 会抛异常），指纹相关的开关要直接改 `StashDB.json`，改完立即生效、不用重启
 
 ## 构建
 

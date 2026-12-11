@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -43,7 +44,7 @@ namespace StashDb.Providers
             using (var client = new StashDbClient(cfg))
             {
                 var matcher = new Matcher(client, cfg);
-                var scene = await matcher.FindBestAsync(hints, cancellationToken).ConfigureAwait(false);
+                var scene = await matcher.FindBestAsync(hints, cancellationToken, PathOf(searchInfo)).ConfigureAwait(false);
                 if (scene == null)
                 {
                     return results;
@@ -115,7 +116,7 @@ namespace StashDb.Providers
                 {
                     var hints = BuildHints(info);
                     var matcher = new Matcher(client, cfg);
-                    scene = await matcher.FindBestAsync(hints, cancellationToken).ConfigureAwait(false);
+                    scene = await matcher.FindBestAsync(hints, cancellationToken, PathOf(info)).ConfigureAwait(false);
                 }
             }
 
@@ -186,6 +187,22 @@ namespace StashDb.Providers
                 EnableDefaultUserAgent = false,
                 UserAgent = "Mozilla/5.0",
             });
+        }
+
+        /// <summary>取本地文件路径：Emby 有时只给目录+文件名，能用的就用。</summary>
+        private static string PathOf(MovieInfo info)
+        {
+            if (info == null)
+            {
+                return null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(info.Path) && File.Exists(info.Path))
+            {
+                return info.Path;
+            }
+
+            return null;
         }
 
         internal static SceneHints BuildHints(MovieInfo info)

@@ -24,11 +24,114 @@ namespace StashDb
             this.config = config ?? new Config();
         }
 
-        public async Task<Scene> FindBestAsync(SceneHints hints, CancellationToken ct)
+        /// <summary>
+        /// 按文件指纹查场景。顺序：先 oshash（精确、只读首尾 64 KiB），没命中再算 phash 查一次。
+        /// 分开查是为了日志能看出到底是哪一个命中——phash 有容差，命中不等于逐位相同。
+        /// </summary>
+        private async Task<Scene> TryFingerprintAsync(string mediaPath, CancellationToken ct)
+        {
+            if (!this.config.UseFingerprint || string.IsNullOrWhiteSpace(mediaPath))
+            {
+                return null;
+            }
+
+            try
+            {
+                var oshash = Fingerprint.OsHashCached(mediaPath);
+                if (string.IsNullOrWhiteSpace(oshash))
+                {
+                    Plugin.Info("指纹: 这个文件算不出 oshash，按文件名匹配 path=" + mediaPath);
+                }
+                else
+                {
+                    var byOshash = await this.QueryAsync("OSHASH", oshash, ct).ConfigureAwait(false);
+                    if (byOshash != null)
+                    {
+                        return byOshash;
+                    }
+                }
+
+                if (!this.config.PhashEnabled)
+                {
+                    return null;
+                }
+
+                var phash = Fingerprint.PhashCached(mediaPath, this.config.FfmpegPath);
+                if (string.IsNullOrWhiteSpace(phash))
+                {
+                    Plugin.Info("指纹未命中: oshash=" + (oshash ?? "-") + "，phash 没算出来，回退文件名匹配");
+                    return null;
+                }
+
+                var byPhash = await this.QueryAsync("PHASH", phash, ct).ConfigureAwait(false);
+                if (byPhash != null)
+                {
+                    return byPhash;
+                }
+
+                Plugin.Info("指纹未命中: oshash=" + (oshash ?? "-") + " phash=" + phash + "，回退文件名匹配");
+                return null;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                Plugin.Error("指纹查询失败: " + e.Message);
+                return null;
+            }
+        }
+
+        private async Task<Scene> QueryAsync(string algorithm, string hash, CancellationToken ct)
+        {
+            var fps = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>(algorithm, hash),
+            };
+
+            var scenes = await this.client.FindByFingerprintsAsync(fps, ct).ConfigureAwait(false);
+            if (scenes == null || scenes.Count == 0)
+            {
+                return null;
+            }
+
+            // 一个指纹命中几十上百个场景，基本是撞上了公用文件（空文件、占位片），没法判断是哪个
+            if (scenes.Count > 50)
+            {
+                Plugin.Info("指纹命中 " + scenes.Count + " 个场景，太模糊不作数: " + Describe(fps));
+                return null;
+            }
+
+            var hit = scenes[0];
+            Plugin.Info("指纹命中: " + Describe(fps) + " -> 场景 " + hit.Id + " " + hit.Title
+                        + (scenes.Count > 1 ? "（另有 " + (scenes.Count - 1) + " 个候选）" : string.Empty));
+            return hit;
+        }
+
+        private static string Describe(List<KeyValuePair<string, string>> fps)
+        {
+            var parts = new List<string>();
+            foreach (var fp in fps)
+            {
+                parts.Add(fp.Key.ToLowerInvariant() + "=" + fp.Value);
+            }
+
+            return string.Join(" ", parts);
+        }
+
+        public async Task<Scene> FindBestAsync(SceneHints hints, CancellationToken ct, string mediaPath = null)
         {
             if (hints == null)
             {
-                return null;
+                hints = new SceneHints();
+            }
+
+            // 0) 指纹优先：命中就是同一部片，比任何文件名线索都可靠
+            var byFingerprint = await this.TryFingerprintAsync(mediaPath, ct).ConfigureAwait(false);
+            if (byFingerprint != null)
+            {
+                return byFingerprint;
             }
 
             Studio studio = null;

@@ -232,6 +232,67 @@ namespace StashDb
             return list.FirstOrDefault();
         }
 
+        /// <summary>
+        /// 按指纹找场景。algorithm 只能是 OSHASH 或 PHASH（服务端直接丢掉 MD5）。
+        /// 多个指纹一组传，服务端会把命中的场景都返回；这里按传参顺序整理成一组结果。
+        /// </summary>
+        public async Task<List<Scene>> FindByFingerprintsAsync(IList<KeyValuePair<string, string>> fingerprints, CancellationToken ct)
+        {
+            var result = new List<Scene>();
+            if (fingerprints == null || fingerprints.Count == 0)
+            {
+                return result;
+            }
+
+            var group = new JArray();
+            foreach (var fp in fingerprints)
+            {
+                if (string.IsNullOrWhiteSpace(fp.Value))
+                {
+                    continue;
+                }
+
+                group.Add(new JObject
+                {
+                    ["algorithm"] = fp.Key,
+                    ["hash"] = fp.Value.Trim().ToLowerInvariant(),
+                });
+            }
+
+            if (group.Count == 0)
+            {
+                return result;
+            }
+
+            var query = @"query($f: [[FingerprintQueryInput!]!]!) {
+                findScenesBySceneFingerprints(fingerprints: $f) {
+                    " + SceneFields + @"
+                }
+            }";
+
+            var variables = new JObject { ["f"] = new JArray(group) };
+            var data = await this.PostAsync(query, variables, ct).ConfigureAwait(false);
+            var groups = data?["findScenesBySceneFingerprints"] as JArray;
+            if (groups == null || groups.Count == 0)
+            {
+                return result;
+            }
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var g in groups)
+            {
+                foreach (var scene in ParseScenes(g as JArray))
+                {
+                    if (scene != null && !string.IsNullOrWhiteSpace(scene.Id) && seen.Add(scene.Id))
+                    {
+                        result.Add(scene);
+                    }
+                }
+            }
+
+            return result;
+        }
+
         private async Task<JObject> PostAsync(string query, JObject variables, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(this.config.ApiKey))

@@ -142,6 +142,9 @@ namespace StashDb
             o.TagsAsGenres = c.TagsAsGenres;
             o.MaxGenres = c.MaxGenres;
             o.RequestTimeoutSeconds = c.RequestTimeoutSeconds;
+            o.UseFingerprint = c.UseFingerprint;
+            o.PhashEnabled = c.PhashEnabled;
+            o.FfmpegPath = c.FfmpegPath;
             return o;
         }
 
@@ -175,12 +178,16 @@ namespace StashDb
                     TagsAsGenres = options.TagsAsGenres,
                     MaxGenres = options.MaxGenres,
                     RequestTimeoutSeconds = options.RequestTimeoutSeconds,
+                    UseFingerprint = options.UseFingerprint,
+                    PhashEnabled = options.PhashEnabled,
+                    FfmpegPath = options.FfmpegPath,
                     LibraryIds = old.LibraryIds ?? new string[0],
                 };
 
                 Config.Save(c);
                 Info("设置已保存: MinScore=" + c.MinScore + " NonExactMinScore=" + c.NonExactMinScore
                     + " 关键词条数=" + c.KeywordSearchLimit + " 翻译=" + c.EnableTranslation
+                    + " 指纹匹配=" + c.UseFingerprint + " phash=" + c.PhashEnabled
                     + " key长度=" + (c.ApiKey ?? string.Empty).Length);
             }
             catch (Exception ex)

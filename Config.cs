@@ -49,6 +49,19 @@ namespace StashDb
         /// <summary>最多取多少个 tag 当类型，防止类型爆炸。</summary>
         public int MaxGenres { get; set; } = 8;
 
+        /// <summary>是否先按文件指纹（oshash / phash）去 StashDB 找场景，命中就不再猜文件名。</summary>
+        public bool UseFingerprint { get; set; } = true;
+
+        /// <summary>
+        /// oshash 没命中时，再算视频 phash 去查（需要 ffmpeg）。实测与 stash 逐位一致，
+        /// 同一场景的其它压制版本差 2–4 bit 也在容差内，所以默认打开；
+        /// 云盘挂载上首刷一条约 40 秒，之后走缓存。
+        /// </summary>
+        public bool PhashEnabled { get; set; } = true;
+
+        /// <summary>ffmpeg 可执行文件路径，留空自动找。</summary>
+        public string FfmpegPath { get; set; } = string.Empty;
+
         /// <summary>留空表示所有库都生效。</summary>
         public string[] LibraryIds { get; set; } = new string[0];
 
