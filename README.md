@@ -53,7 +53,7 @@
 | `RequestTimeoutSeconds` | `30` | StashDB 请求超时 |
 | `UseFingerprint` | `true` | 先按文件指纹去 StashDB 找场景，命中就不再猜文件名 |
 | `PhashEnabled` | `true` | oshash 没命中时再算视频 phash 查一次（要 ffmpeg；云盘挂载首刷一条约 40 秒，之后走缓存） |
-| `FfmpegPath` | 空 | phash 用的 ffmpeg 路径，留空自动找常见位置 |
+| `FfmpegPath` | 空 | phash 用的 ffmpeg 路径。留空时插件启动会自己找一次（PATH 和 Emby 常见安装位置），找到就写回这个键，之后设置页里能直接看到实际路径 |
 
 `LibraryIds` 只能手写 JSON 数组，元素是 Emby 的媒体库 Id。
 
@@ -69,6 +69,7 @@
 - **oshash**：取文件首尾各 64 KiB，按小端 uint64 相加，再加文件大小，出 16 位十六进制；算法与 [stash 的实现](https://github.com/stashapp/stash/blob/develop/pkg/hash/oshash/oshash.go) 一致。只读首尾 128 KiB，几十 GB 的片子也是毫秒级。命中前提是本地文件和提交给 StashDB 的是同一份（重封装、转码过的对不上）。
 - **phash**：按 stash 的做法在片长 5%–95% 之间等距抽 25 帧（每帧宽 160）、拼成 5×5，再缩到 64×64 做 DCT、取低频 8×8 与中位数比较，得到 64 位哈希。能匹配到不同封装/转码的同一部片，但要调 ffmpeg 抽帧：本地盘几秒，云盘挂载上首刷约 40 秒，之后走缓存。实测与 stash 的输出逐位一致（对同一份文件算出的值与库里存的值汉明距离 0），所以默认打开。
 - 服务端会丢弃 MD5 指纹，所以插件只用 OSHASH 和 PHASH。
+- 设置里 `FfmpegPath` 留空时，插件启动会跑一次 `ffmpeg -version` 探测（不是只看文件在不在，权限/架构不对也算不可用），找到就写回配置并打日志 `ffmpeg: 使用 <路径>（已写回配置）`；找不到会留空并在算 phash 时跳过。
 - 算过的指纹按「路径 + 大小 + 修改时间」缓存在 `plugins/configurations/StashDB-fingerprints.json`，重复识别不再读盘/抽帧。
 - 全 0 的 oshash（零字节文件）和命中超过 50 个场景的指纹会直接丢掉，避免误配。
 

@@ -59,6 +59,13 @@ namespace StashDb
                 LastApiKey = c.ApiKey;
                 LastTranslateApiKey = c.TranslateApiKey;
                 Info("插件初始化，配置路径解析完成，API key 长度=" + (c.ApiKey ?? string.Empty).Length);
+
+                // 设置里没填 ffmpeg 就自己找一次并写回配置，省得每次算 phash 都现找
+                if (string.IsNullOrWhiteSpace(c.FfmpegPath))
+                {
+                    var cfg = c;
+                    System.Threading.Tasks.Task.Run(() => FfmpegLocator.Resolve(cfg.FfmpegPath, true));
+                }
             }
             catch (Exception ex)
             {

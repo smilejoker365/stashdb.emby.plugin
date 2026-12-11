@@ -164,7 +164,7 @@ namespace StashDb
                     return null;
                 }
 
-                var ffmpeg = ResolveFfmpeg(ffmpegSetting);
+                var ffmpeg = FfmpegLocator.Resolve(ffmpegSetting, true);
                 if (ffmpeg == null)
                 {
                     Plugin.Info("phash: 找不到 ffmpeg，跳过");
@@ -304,39 +304,6 @@ namespace StashDb
             {
                 return Phash(path, ffmpegSetting);
             }
-        }
-
-        /// <summary>找 ffmpeg：先用设置里的，其次 PATH，最后几个常见安装位置。</summary>
-        private static string ResolveFfmpeg(string setting)
-        {
-            var candidates = new List<string>();
-            if (!string.IsNullOrWhiteSpace(setting))
-            {
-                candidates.Add(setting.Trim());
-            }
-
-            candidates.Add("ffmpeg");
-            candidates.Add("/usr/bin/ffmpeg");
-            candidates.Add("/usr/local/bin/ffmpeg");
-            candidates.Add("/usr/lib/emby-server/bin/ffmpeg");
-            candidates.Add("/opt/emby-server/bin/ffmpeg");
-            candidates.Add("/var/lib/emby/ffmpeg");
-
-            foreach (var c in candidates)
-            {
-                try
-                {
-                    if (c.IndexOf('/') < 0 || File.Exists(c))
-                    {
-                        return c;
-                    }
-                }
-                catch (Exception)
-                {
-                }
-            }
-
-            return null;
         }
 
         private static double ProbeDuration(string ffmpeg, string path)
