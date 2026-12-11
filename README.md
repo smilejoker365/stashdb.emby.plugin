@@ -23,7 +23,7 @@
    - Docker / 群晖：对应容器挂载的 `plugins` 目录
 3. 重启 Emby
 4. 后台 → 插件 → StashDB → 设置，填入 API Key 并保存（改完即时生效，不用再重启）
-5. 在媒体库里把 StashDB 加进元数据下载器 / 图片下载器，或对单部影片点「识别」选 StashDB
+5. **在哪几个库生效，就在那几个库的「元数据下载器」里勾上 StashDB**（和 ThePornDB 一样的用法）：勾了「欧美」就只对欧美库生效，勾了「国产」就只对国产库生效，不需要填媒体库 ID。也可以在单部影片上点「识别」手动选 StashDB。
 
 压缩包里**只有 `StashDb.dll` 一个文件**（从 1.0.2 起 Newtonsoft.Json 已内嵌进 DLL，不再需要单独放）。
 
@@ -49,13 +49,11 @@
 | `TranslateTimeoutSeconds` | `120` | 翻译请求超时 |
 | `TagsAsGenres` | `true` | 把 StashDB 的标签写进 Emby 的类型 |
 | `MaxGenres` | `8` | 最多写几个类型 |
-| `LibraryIds` | `[]` | 只对指定媒体库生效，留空表示全部生效 |
 | `RequestTimeoutSeconds` | `30` | StashDB 请求超时 |
 | `UseFingerprint` | `true` | 先按文件指纹去 StashDB 找场景，命中就不再猜文件名 |
 | `PhashEnabled` | `true` | oshash 没命中时再算视频 phash 查一次（要 ffmpeg；云盘挂载首刷一条约 40 秒，之后走缓存） |
 | `FfmpegPath` | 空 | phash 用的 ffmpeg 路径。留空时插件启动会自己找一次（PATH 和 Emby 常见安装位置），找到就写回这个键，之后设置页里能直接看到实际路径 |
 
-`LibraryIds` 只能手写 JSON 数组，元素是 Emby 的媒体库 Id。
 
 ## 匹配逻辑
 

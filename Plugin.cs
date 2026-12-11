@@ -196,7 +196,6 @@ namespace StashDb
                     PhashEnabled = options.PhashEnabled,
                     FfmpegPath = options.FfmpegPath,
                     PhashTimeoutSeconds = options.PhashTimeoutSeconds,
-                    LibraryIds = old.LibraryIds ?? new string[0],
                 };
 
                 Config.Save(c);
