@@ -47,6 +47,7 @@
 | `TranslateModel` | 空 | 请求里带的模型名，按你的接口支持的名字填 |
 | `TranslateApiKey` | 空 | 接口密钥；留空则不发送 `Authorization` 头 |
 | `TranslateTimeoutSeconds` | `120` | 翻译请求超时 |
+| `TranslateGlossary` | `true` | 翻译简介时套用内置的专业术语对照，统一同类说法的译法；同时按上下文判断，普通用法不会被硬套成专业说法 |
 | `TagsAsGenres` | `true` | 把 StashDB 的标签写进 Emby 的类型 |
 | `MaxGenres` | `8` | 最多写几个类型 |
 | `RequestTimeoutSeconds` | `30` | StashDB 请求超时 |
