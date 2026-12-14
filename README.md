@@ -1,4 +1,4 @@
-# StashDB for Emby
+﻿# StashDB for Emby
 
 把 [StashDB](https://stashdb.org) 接进 Emby，作为欧美场景（Scene）影片的元数据与图片提供方。
 
@@ -47,6 +47,7 @@
 | `TranslateModel` | 空 | 请求里带的模型名，按你的接口支持的名字填 |
 | `TranslateApiKey` | 空 | 接口密钥；留空则不发送 `Authorization` 头 |
 | `TranslateTimeoutSeconds` | `120` | 翻译请求超时 |
+| `TranslateGlossary` | `true` | 翻译简介时套用内置的 85 条专业术语对照（`deep throat`→深喉、`creampie`→内射、`discipline`→调教…），并做上下文判断，`top studio` 这类普通用法不会被套成「攻」 |
 | `TagsAsGenres` | `true` | 把 StashDB 的标签写进 Emby 的类型 |
 | `MaxGenres` | `8` | 最多写几个类型 |
 | `RequestTimeoutSeconds` | `30` | StashDB 请求超时 |

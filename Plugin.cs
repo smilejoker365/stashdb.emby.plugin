@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using MediaBrowser.Common;
 using MediaBrowser.Common.Net;
@@ -149,6 +149,7 @@ namespace StashDb
             o.SearchLimit = c.SearchLimit;
             o.KeywordSearchLimit = c.KeywordSearchLimit;
             o.EnableTranslation = c.EnableTranslation;
+            o.TranslateGlossary = c.TranslateGlossary;
             o.TranslateEndpoint = c.TranslateEndpoint;
             o.TranslateModel = c.TranslateModel;
             o.TranslateTimeoutSeconds = c.TranslateTimeoutSeconds;
@@ -186,6 +187,7 @@ namespace StashDb
                     SearchLimit = options.SearchLimit,
                     KeywordSearchLimit = options.KeywordSearchLimit,
                     EnableTranslation = options.EnableTranslation,
+                    TranslateGlossary = options.TranslateGlossary,
                     TranslateEndpoint = options.TranslateEndpoint,
                     TranslateModel = options.TranslateModel,
                     TranslateTimeoutSeconds = options.TranslateTimeoutSeconds,

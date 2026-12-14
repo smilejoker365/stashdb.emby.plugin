@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using Newtonsoft.Json;
 
@@ -34,6 +34,9 @@ namespace StashDb
 
         /// <summary>是否把简介翻译成中文。</summary>
         public bool EnableTranslation { get; set; } = true;
+
+        /// <summary>翻译时是否套用内置的专业术语对照（默认开）。</summary>
+        public bool TranslateGlossary { get; set; } = true;
 
         public string TranslateEndpoint { get; set; } = string.Empty;
 

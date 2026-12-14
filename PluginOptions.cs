@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Emby.Web.GenericEdit;
 using MediaBrowser.Model.Attributes;
 
@@ -45,6 +45,10 @@ namespace StashDb
         [DisplayName("翻译简介")]
         [Description("把 StashDB 的英文简介翻成简体中文；翻译失败时保留英文原文。")]
         public bool EnableTranslation { get; set; } = true;
+
+        [DisplayName("翻译时套用专业术语对照")]
+        [Description("按内置术语表统一译法（如 deep throat→深喉、creampie→内射、discipline→调教）。关闭则只做普通翻译。")]
+        public bool TranslateGlossary { get; set; } = true;
 
         [DisplayName("翻译接口地址")]
         [Description("任意 OpenAI 兼容接口的 /v1 地址，例如 http://127.0.0.1:8080/v1。留空则不翻译，保留英文简介。")]
